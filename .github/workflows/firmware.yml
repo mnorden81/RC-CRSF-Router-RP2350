@@ -51,12 +51,15 @@ jobs:
           name: crsf-router8-rp2350
           # *.uf2 = auf das Laufwerk RP2350 ziehen (BOOT-Taste beim Einstecken)
           path: build/*.uf2
-      # Web-Flasher: Bei einem veroeffentlichten Release die UF2-Datei an das
-      # Release haengen. Der PiperPilot-Web-Flasher bietet sie zum Download an.
+      # Web-Flasher: Die UF2-Datei an ein Release haengen. Bei einem Push auf
+      # main legt .github/flasher-release.sh das Release automatisch an,
+      # sobald die Version in CHANGELOG.md neu ist. Der PiperPilot-Web-Flasher
+      # bietet das neueste Release zum Download an.
       - name: An Release anhaengen (Web-Flasher)
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           cp build/CRSF-Router8.uf2 rp2350.uf2
-          gh release upload "${{ github.event.release.tag_name }}" rp2350.uf2 --clobber --repo "$GITHUB_REPOSITORY"
+          sh .github/flasher-release.sh rp2350.uf2
