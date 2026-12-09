@@ -2,6 +2,11 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.5.0 (factory_reset aus RC_Common 1.7.0)
+- **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich wie in den ESP32-Modulen). Setzt alle Einstellungen auf die Vorgaben und startet neu. Vorher legt der Router eine Rückhol-Kopie in der zweiten Hälfte des EEPROM-Bereichs an (jetzt 512 statt 256 Byte, die bisherigen Einstellungen bleiben beim Update erhalten). Lua „Reset rueckgaengig“ spielt sie zurück.
+- Auslöser: Lua-Ordner „Werkseinstellung“ (Felder 66–69, „Sicher?“ und innerhalb von 10 s „JA, jetzt“) und BOOT-Taste (BOOTSEL) im Betrieb 10–15 s halten und loslassen (LED blinkt rot, ab 10 s Dauer-Rot, über 15 s = Abbruch). 69 Lua-Felder.
+- Noch nicht auf Hardware getestet.
+
 ## v0.4.9
 - Firmware-Variante „Test“ (6 Ports, nur seitliche Stiftleisten) entfernt. Es gibt nur noch die Router-Firmware mit Eingang + 7 Ports (65 Lua-Felder), GitHub Actions baut nur noch `CRSF-Router8.uf2`. Die alte Test-Firmware liegt im Stand v0.4.8 unter `archiv/test-firmware-v0.4.8/`. Lua-Version zeigt nur noch die Nummer.
 

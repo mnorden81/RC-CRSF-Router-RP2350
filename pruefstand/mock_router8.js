@@ -13,6 +13,9 @@ PST.register('mock_router8', function (variant, ctx) {
   var DEV = [['RC-Multiswitch@0'], ['Sound-Mini@1'], [], [], [], [], []];
   var t0 = Date.now();
   function cnt(a) { var t = (Date.now() - t0) / 1000; return [Math.round(t * 150), Math.round(t * 24), 0, Math.round(t * 3), 0][a]; }
+  // v0.5.0: Werkseinstellung mit Rueckhol-Kopie (zweite EEPROM-Haelfte), nur Lua + BOOTSEL
+  var factory = PST.factory({ ap: '', sounds: false,
+    save: function () { return PST.copy(c); }, load: function (x) { c = x; }, reset: function () { c = fresh(); } });
   var lua = {
     get: {
       luaGetPort: function (a) { return c.baud[a]; }, luaGetRc: function (a) { return c.rc[a]; }, luaGetLs: function (a) { return c.ls[a]; },
@@ -40,6 +43,7 @@ PST.register('mock_router8', function (variant, ctx) {
       luaShowDevices: function (it, v) { var i = it.arg; v.text = !boot.baud[i] ? 'aus' : DEV[i].length ? DEV[i].join(', ') : 'kein Geraet'; }
     }
   };
+  lua = PST.mergeLua({ get: {}, set: {}, views: {} }, lua, factory.lua);
   return {
     handle: function () { return null; }, get: lua.get, set: lua.set, views: lua.views,
     deviceName: function () { return K.DEVICE_NAME; },

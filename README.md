@@ -69,6 +69,7 @@ Gleiches Schema in allen Modulen (seit v0.4.4 / RC_Common 1.4.0):
 | rot Aufblitzen (kurz alle 1 s) | kein Signal am Eingang |
 | blau Doppelblitz | Adresskonflikt: ein Gerät an einem Port hat dieselbe Adresse wie der Router (Lua „Geraete“ zeigt den Port) |
 | gelb Doppelblitz | ein Port ließ sich nicht starten |
+| BOOT gehalten: rot blinkend / rot | 2–10 s weiter halten / 10–15 s = jetzt loslassen für Werkseinstellung (ab v0.5.0) |
 
 Seit v0.4.5 ist **RGB** die Vorgabe (passt zum RP2350-Zero; ältere Einstellungen werden beim ersten Start einmal umgestellt). Sind Rot und Grün trotzdem vertauscht, im Lua-Menü „LED Farbfolge“ auf GRB stellen.
 
@@ -102,8 +103,20 @@ Ab v0.4.0 werden die Feld-IDs fortlaufend vergeben, sie haben sich gegenüber v0
 | LED Farbfolge | GRB, **RGB** |
 | Neustart | Nein, Jetzt |
 | Geraetename | „CRSF-Router8“ |
+| Ordner **Werkseinstellung** (ab v0.5.0) | |
+| ↳ Zuruecksetzen | **Nein**, Sicher?, JA, jetzt (erst „Sicher?“, dann innerhalb von 10 s „JA, jetzt“) |
+| ↳ Reset rueckgaengig | Nein, Ja (nur sichtbar, wenn es eine Rückhol-Kopie gibt) |
 
-65 Felder. Im Sender erscheint der Router als **CRSF-Router8@15** (Name@Adresse).
+69 Felder. Im Sender erscheint der Router als **CRSF-Router8@15** (Name@Adresse).
+
+## Werkseinstellung (ab v0.5.0)
+
+Setzt alle Einstellungen zurück (Port-Baudraten, Filter, Modul-Adresse, Spannung, Temperatur, LED-Farbfolge) und startet neu. Auslöser:
+
+- **Lua-Menü:** Ordner „Werkseinstellung“ → „Zuruecksetzen“ erst auf „Sicher?“, dann innerhalb von 10 s auf „JA, jetzt“.
+- **BOOT-Taste im Betrieb:** 10–15 s halten (LED blinkt rot, ab 10 s Dauer-Rot) und loslassen. Länger als 15 s = abgebrochen. BOOT beim Einstecken bleibt der USB-Flashmodus.
+
+Vorher legt der Router eine **Rückhol-Kopie** in der zweiten Hälfte seines Einstellungsbereichs an. Lua „Reset rueckgaengig“ holt die alten Einstellungen zurück. Der Router hat kein WLAN, deshalb keine Weboberfläche.
 
 ## Brauche ich den Router überhaupt? (ELRS 4.x)
 
