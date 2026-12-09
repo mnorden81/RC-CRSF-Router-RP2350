@@ -57,6 +57,7 @@
 #include "src/RC_Common/CRSF_ESP32/crsf_esp32.h"
 #include "src/RC_Common/lua_menu.h"
 #include "src/RC_Common/status_led.h"
+#include "src/RC_Common/factory_reset.h"   // v0.5.0: Werkseinstellung (Lua, BOOTSEL)
 #include "pins.h"
 #include "multi_router.h"
 #include "router_config.h"
@@ -66,10 +67,10 @@
 
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
-#define FW_MINOR 4
-#define FW_PATCH 9
-static const char*   FW_VERSION       = "0.4.9";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 49
+#define FW_MINOR 5
+#define FW_PATCH 0
+static const char*   FW_VERSION       = "0.5.0";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 50
 static const char*   DEVICE_NAME      = "CRSF-Router8";
 
 static constexpr uint32_t UPLINK_BAUD = 420000;
@@ -186,8 +187,9 @@ static void portDevicesText(uint8_t i, char* buf, size_t max) {
 //    Ordner "Telemetrie": Spannung senden, Korrektur, Spannung, Temperatur senden, Chiptemperatur
 //    Ordner "Status": Frames runter/hoch, Verworfen, Gefiltert, CRC-Fehler unten, Adresskonflikt, Ports aktiv
 //    LED Farbfolge, Neustart, Geraetename
-// 7 Ports: 65 Felder
-static constexpr uint8_t LUA_COUNT = 23 + 6 * PORT_COUNT;
+//    v0.5.0: Ordner "Werkseinstellung" (4 Felder, RC_Common factory_reset)
+// 7 Ports: 69 Felder
+static constexpr uint8_t LUA_COUNT = 27 + 6 * PORT_COUNT;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -243,6 +245,39 @@ static void    luaSetSearch(uint8_t, uint8_t v)  { if (v) searchDevices(); }
 static uint8_t luaGetRestart(uint8_t)            { return restartAtMs ? 1 : 0; }
 static void    luaSetRestart(uint8_t, uint8_t v) { if (v) requestRestart(); }
 
+// ======== Werkseinstellung (v0.5.0) ===================================
+// Lua-Ordner "Werkseinstellung" und BOOTSEL-Taste. Ausgefuehrt wird kurz
+// nach der Lua-Antwort, danach Neustart. Die Rueckhol-Kopie liegt in der
+// zweiten Haelfte des EEPROM-Bereichs (router_config.cpp).
+static uint8_t       factoryWhat = 0;   // RC_FACTORY_RESET / RC_FACTORY_UNDO
+static unsigned long factoryAtMs = 0;
+static void factoryRequest(uint8_t what) { factoryWhat = what; factoryAtMs = millis(); }
+static void factoryHookReset(bool) { factoryRequest(RC_FACTORY_RESET); }
+static void factoryHookUndo()      { factoryRequest(RC_FACTORY_UNDO); }
+static bool factoryHookHasUndo()   { return cfgHasUndo(); }
+static const FactoryLuaHooks FACTORY_HOOKS = {factoryHookReset, factoryHookUndo, factoryHookHasUndo, false};
+
+static void factoryLoop(unsigned long now) {
+    if (!factoryWhat || now - factoryAtMs < 600) return;
+    if (factoryWhat == RC_FACTORY_RESET) { Serial.println("Werkseinstellung"); cfgFactoryReset(); }
+    else                                 { Serial.println("Reset rueckgaengig"); cfgUndo(); }
+    factoryWhat = 0;
+    delay(50);
+    rp2040.reboot();
+}
+
+// BOOTSEL im Betrieb: 10-15 s halten und loslassen = Werkseinstellung (LED
+// blinkt rot, ab 10 s Dauer-Rot). WLAN gibt es nicht, 2-5 s tun nichts.
+// BOOTSEL beim Einstecken = USB-Bootmodus, deshalb erst nach dem ersten
+// Loslassen scharf. Abfrage alle 20 ms (BOOTSEL sperrt kurz den Flash).
+static FactoryButton bootBtn;
+static void checkBootsel(unsigned long now) {
+    static unsigned long last = 0;
+    if (now - last < 20) return;
+    last = now;
+    if (bootBtn.update((bool)BOOTSEL, now) == FBTN_EV_RESET) factoryRequest(RC_FACTORY_RESET);
+}
+
 static void buildLuaMenu() {
     static const char* AUS_EIN = "Aus;Ein";
     static const char* PORT_NAME[7] = {"Port 1", "Port 2", "Port 3", "Port 4", "Port 5", "Port 6", "Port 7"};
@@ -295,6 +330,10 @@ static void buildLuaMenu() {
     m.select(id++, 0, "LED Farbfolge", "GRB;RGB", luaGetLed, luaSetLed);
     m.select(id++, 0, "Neustart", "Nein;Jetzt", luaGetRestart, luaSetRestart);
     m.info(id++, 0, "Geraetename", "")->view = luaShowName;
+    // v0.5.0: Werkseinstellung, gleich wie in den ESP32-Modulen
+    factoryLuaHooks(&FACTORY_HOOKS);
+    factoryLuaAdd(m, id);
+    id += 4;
     if (id - 1 != LUA_COUNT) Serial.printf("Lua: %u Felder statt %u!\n", (unsigned)(id - 1), (unsigned)LUA_COUNT);
 }
 
@@ -312,6 +351,15 @@ static void updateLed() {
     in.linkStatsMs   = ls.lastUpdate;
     in.uplinkLQ      = ls.uplinkLQ;
     uint8_t mode = statusLedMode(in, now);
+    uint8_t fr, fg, fb;   // v0.5.0: BOOTSEL gehalten -> rot blinkend / rot
+    static uint32_t factoryRgb = 0xFFFFFFFF;
+    if (factoryButtonLook(bootBtn.phase(now), now, false, fr, fg, fb)) {
+        uint32_t c = (uint32_t)fr << 16 | (uint32_t)fg << 8 | fb;
+        if (c != factoryRgb) { ws2812Write(fr, fg, fb, cfg.ledRgb); factoryRgb = c; }
+        return;
+    }
+    bool afterFactory = factoryRgb != 0xFFFFFFFF;   // danach normale Anzeige neu schreiben
+    factoryRgb = 0xFFFFFFFF;
     // Farben und Muster aus RC_Common 1.4.0 (gleiches Schema in allen Modulen);
     // gelber Doppelblitz heisst hier: ein Port liess sich nicht starten
     StatusLedLook look = statusLedLook(mode, router.duplicateAddress(), false);
@@ -323,7 +371,7 @@ static void updateLed() {
     uint32_t rgb = on ? ((uint32_t)r << 16 | (uint32_t)g << 8 | b) : 0;
     static uint32_t lastRgb = 0xFFFFFFFF;
     static uint8_t  lastOrder = 0xFF;
-    if (rgb != lastRgb || cfg.ledRgb != lastOrder) {
+    if (rgb != lastRgb || cfg.ledRgb != lastOrder || afterFactory) {
         ws2812Write(r * on, g * on, b * on, cfg.ledRgb);
         lastRgb = rgb; lastOrder = cfg.ledRgb;
     }
@@ -430,6 +478,8 @@ void setup() {
 
 void loop() {
     unsigned long now = millis();
+    factoryLoop(now);
+    checkBootsel(now);
     router.poll(now);
 
     crsf.read_packets(0);

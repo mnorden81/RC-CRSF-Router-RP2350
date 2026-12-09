@@ -15,7 +15,9 @@ static constexpr uint8_t  CFG_VERSION = 5;   // v0.4.0: Filter und Telemetrie-Br
 // v0.4.5 (Version 5): gleicher Aufbau wie 4, LED-Farbfolge einmalig auf RGB
 // (die WS2812 des RP2350-Zero erwartet RGB, mit GRB war Gruen rot)
 // v0.3.0 (Version 3): wird beim ersten Start uebernommen, nichts geht verloren
-static constexpr size_t   CFG_EEPROM  = 256;
+static constexpr size_t   CFG_EEPROM  = 512;   // v0.5.0: 0-255 Einstellungen, 256-511 Rueckhol-Kopie
+static constexpr size_t   CFG_UNDO    = 256;   // Beginn der Rueckhol-Kopie
+static constexpr uint8_t  UNDO_MARK   = 0xA5;  // letztes Byte: Kopie gueltig
 
 template <typename C>
 struct CfgBlockT {
@@ -137,6 +139,36 @@ void cfgSave() {
     if (memcmp(&old, &b, sizeof(b)) == 0) return;
     EEPROM.put(0, b);
     EEPROM.commit();
+}
+
+// v0.5.0: Werkseinstellung. Kopiert den aktuellen Block (Bytes 0-255) in die
+// zweite Haelfte, setzt das Kennbyte und speichert dann die Vorgaben.
+bool cfgFactoryReset() {
+    for (size_t i = 0; i < CFG_UNDO - 1; i++) EEPROM.write(CFG_UNDO + i, EEPROM.read(i));
+    EEPROM.write(CFG_EEPROM - 1, UNDO_MARK);
+    cfgDefaults();
+    CfgBlock b;
+    memset(&b, 0, sizeof(b));
+    b.magic = CFG_MAGIC; b.version = CFG_VERSION; b.size = sizeof(RouterConfig);
+    b.c = cfg; b.sum = checksum(cfg);
+    EEPROM.put(0, b);
+    cfgDirty = false;
+    return EEPROM.commit();
+}
+
+bool cfgHasUndo() {
+    if (EEPROM.read(CFG_EEPROM - 1) != UNDO_MARK) return false;
+    uint32_t magic;
+    EEPROM.get(CFG_UNDO, magic);
+    return magic == CFG_MAGIC;
+}
+
+bool cfgUndo() {
+    if (!cfgHasUndo()) return false;
+    for (size_t i = 0; i < CFG_UNDO - 1; i++) EEPROM.write(i, EEPROM.read(CFG_UNDO + i));
+    EEPROM.write(CFG_EEPROM - 1, 0);
+    cfgDirty = false;
+    return EEPROM.commit();
 }
 
 void cfgMarkDirty() { cfgDirty = true; cfgDirtyMs = millis(); if (!cfgDirtyMs) cfgDirtyMs = 1; }

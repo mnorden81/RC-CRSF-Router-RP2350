@@ -33,6 +33,7 @@ Der RP2350 kann die ESP32-Teile von RC_Common (WLAN, WebUI, NVS, OTA) nicht nutz
 - `CRSF_ESP32/` (CRSF-Bibliothek 1.1.0)
 - `lua_menu.*` (Lua-Menü als Tabelle)
 - `status_led.*` (Blinkmuster)
+- `factory_reset.*` (ab v0.5.0, RC_Common 1.7.0: Lua-Ordner „Werkseinstellung“ und BOOT-Tasten-Logik; der NVS- und Web-Teil ist nur für den ESP32 und wird hier nicht übersetzt. Die Rückhol-Kopie macht `router_config.cpp` im EEPROM-Bereich)
 
 Gegenüber RC_Common 1.2.0 gibt es drei kleine Anpassungen, alle mit „RP2350-Kopie“ markiert:
 

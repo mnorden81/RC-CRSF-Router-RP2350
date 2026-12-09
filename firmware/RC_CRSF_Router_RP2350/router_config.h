@@ -55,4 +55,11 @@ void cfgSave();
 void cfgMarkDirty();
 void cfgFromV3(const uint8_t* raw, size_t n);   // Einstellungen von v0.3.0 uebernehmen
 
+// v0.5.0: Werkseinstellung mit Rueckhol-Kopie. Die Kopie liegt in der
+// zweiten Haelfte des EEPROM-Bereichs (ab Byte 256), damit ein Reset
+// rueckgaengig gemacht werden kann.
+bool cfgFactoryReset();   // Kopie anlegen, Vorgaben speichern (danach neu starten)
+bool cfgHasUndo();        // gibt es eine gueltige Rueckhol-Kopie?
+bool cfgUndo();           // Kopie zurueckspielen und loeschen (danach neu starten)
+
 #endif

@@ -8,7 +8,7 @@
       "mock": "mock_router8.js",
       "version": "FW_VERSION",
       "lua": {
-        "files": ["src/RC_Common/*.h", "*.h", "*.cpp", "*.ino"],
+        "files": ["src/RC_Common/*.h", "src/RC_Common/factory_reset.cpp", "*.h", "*.cpp", "*.ino"],
         "expect_max": "LUA_COUNT"
       },
       "export": ["DEVICE_NAME", "PORT_COUNT", "PORT_BAUD_DEFAULT", "PIN_UPLINK_RX", "PIN_UPLINK_TX", "PIN_P1_RX", "PIN_P1_TX", "PIN_P2_RX", "PIN_P2_TX", "PIN_P3_RX", "PIN_P3_TX", "PIN_P4_RX", "PIN_P4_TX", "PIN_P5_RX", "PIN_P5_TX", "PIN_P6_RX", "PIN_P6_TX", "PIN_P7_RX", "PIN_P7_TX", "PIN_STATUS_LED", "PIN_VSENSE"],
