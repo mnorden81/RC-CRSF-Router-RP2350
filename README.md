@@ -6,7 +6,7 @@ CRSF-Verteiler für ELRS-Empfänger auf einem **Waveshare RP2350-Zero**. Der gro
 |---|---|---|---|
 | Eingang + 7 Ports | alle, auch die 5 Pads an der Unterkante | `CRSF-Router8@15` | [hardware/Router](hardware/Router/) |
 
-> Stand: Firmware **v0.4.9**, alle Versionen in [CHANGELOG.md](CHANGELOG.md). v0.4.1 lief am 14.11.2026 auf dem Steckbrett: Router im Sender sichtbar, ein S3-Router an Port 1 wird erkannt. Seit v0.4.6 läuft er stabil ohne Neustarts. Die Router-Platine ist seit 11.11.2026 fertig geroutet (DRC ohne Fehler), aber noch nicht bestellt.
+> Stand: Firmware **v0.5.0** (Werkseinstellung), alle Versionen in [CHANGELOG.md](CHANGELOG.md). Fertige Firmware: [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/), Modul „CRSF-Router8“. v0.4.1 lief am 14.11.2026 auf dem Steckbrett: Router im Sender sichtbar, ein S3-Router an Port 1 wird erkannt. Seit v0.4.6 läuft er stabil ohne Neustarts, die Status-LED wurde am 09.12.2026 auf einem neuen Board getestet. Die Router-Platine ist seit 11.11.2026 fertig geroutet (DRC ohne Fehler), aber noch nicht bestellt.
 
 | Testaufbau | RP2350-Zero auf dem Steckbrett |
 |---|---|
@@ -79,7 +79,7 @@ Ab v0.4.0 werden die Feld-IDs fortlaufend vergeben, sie haben sich gegenüber v0
 
 | Eintrag | Werte |
 |---|---|
-| Version | z. B. „0.4.2 Router“ |
+| Version | z. B. „0.5.0 Router“ |
 | Ordner **Ports (nach Neustart)** | |
 | ↳ Port 1 … Port 7 | Aus, 57600, 115200, 400000, **420000**, 921600 |
 | Ordner **Filter** → je Port ein Ordner | |
@@ -152,13 +152,12 @@ TX des Routers an RX des Geräts und umgekehrt, GND gemeinsam. Details und Schal
 
 Der RP2350 hat kein WLAN, Updates gehen immer über USB. Am einfachsten ist Weg 1, dafür braucht man keine Software.
 
-### Weg 1: Fertige Datei aus GitHub (ohne Arduino IDE)
+### Weg 1: Fertige Datei (ohne Arduino IDE)
 
-1. Auf GitHub angemeldet sein (sonst gibt es keinen Download-Knopf).
-2. In diesem Repo oben auf **Actions** klicken, links den Workflow **Firmware bauen** wählen.
-3. Den obersten Lauf mit grünem Haken öffnen (Branch `main`).
-4. Ganz unten unter **Artifacts** **crsf-router8-rp2350** herunterladen und die ZIP-Datei entpacken. Darin liegt `CRSF-Router8.uf2`.
-   Steht dort nichts (Artefakte werden nach 90 Tagen gelöscht): rechts oben **Run workflow** → **Run workflow** klicken, nach ca. 3 Minuten ist ein neuer Lauf fertig.
+1. Die Datei holen, am einfachsten im [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/): bei **CRSF-Router8** auf **Anleitung & Download** klicken und `rp2350.uf2` herunterladen. Das ist das [neueste freigegebene Release](https://github.com/mnorden81/RC-CRSF-Router-RP2350/releases/latest).
+2. Nur falls ein ungetesteter Stand aus `main` gebraucht wird: angemeldet in diesem Repo auf **Actions** klicken, den Workflow **Firmware bauen** wählen, den obersten Lauf mit grünem Haken öffnen.
+3. Dort ganz unten unter **Artifacts** **crsf-router8-rp2350** herunterladen und entpacken (Datei `CRSF-Router8.uf2`).
+4. Steht dort nichts (Artefakte werden nach 90 Tagen gelöscht): rechts oben **Run workflow** → **Run workflow** klicken, nach ca. 3 Minuten ist ein neuer Lauf fertig.
 5. Am RP2350-Zero die Taste **BOOT** gedrückt halten und dabei das USB-C-**Datenkabel** einstecken, dann loslassen.
 6. Am PC erscheint ein neues Laufwerk **RP2350** (wie ein USB-Stick).
 7. Die `.uf2`-Datei mit der Maus auf dieses Laufwerk ziehen. Das Laufwerk verschwindet, der Router startet von selbst neu. Fertig.
@@ -170,7 +169,7 @@ Der RP2350 hat kein WLAN, Updates gehen immer über USB. Am einfachsten ist Weg 
 1. Arduino IDE 2.x installieren (https://www.arduino.cc/en/software).
 2. **Datei → Einstellungen → Zusätzliche Boardverwalter-URLs**:
    `https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json`
-3. **Werkzeuge → Board → Boardverwalter**: „pico“ suchen, **Raspberry Pi Pico/RP2040/RP2350** (von Earle F. Philhower) in Version **6.3.2** installieren.
+3. **Werkzeuge → Board → Boardverwalter**: „pico“ suchen, **Raspberry Pi Pico/RP2040/RP2350** (von Earle F. Philhower) in Version **6.3.2** installieren (damit baut GitHub).
 4. Weitere Bibliotheken sind nicht nötig.
 
 **Flashen**
