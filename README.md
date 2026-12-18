@@ -196,7 +196,6 @@ Der serielle Monitor (115200) zeigt alle 10 s eine Statuszeile.
 | Ordner | Inhalt |
 |---|---|
 | `firmware/RC_CRSF_Router_RP2350/` | Arduino-Sketch (siehe [firmware/README.md](firmware/README.md)) |
-| `archiv/` | alte Test-Firmware v0.4.8 (6 Ports, Steckbrett), nicht mehr gepflegt |
 | `tests/` | Host-Tests des Routers (`sh tests/run_tests.sh`) |
 | `hardware/Router/` | KiCad-Projekt der Router-Platine (geroutet, DRC ohne Fehler), nur THT-Bauteile, plus 3D-Modell `hardware/3d-modell.html` (siehe [hardware/README.md](hardware/README.md)) |
 | `hardware/gehaeuse/` | 3D-Druck-Gehäuse (STL/STEP, CadQuery-Quelle, 3D-Vorschau), siehe [hardware/gehaeuse/README.md](hardware/gehaeuse/README.md) |
